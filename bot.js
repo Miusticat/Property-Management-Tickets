@@ -32,40 +32,39 @@ const SUPPORT_ROLE_ID = process.env.ROL_SOPORTE;
 
 // --- CONFIGURACIÓN MAESTRA DE TICKETS ---
 const TICKET_SETTINGS = {
-    soporte: { 
-        cat: process.env.CAT_SOPORTE, 
-        log: process.env.LOG_SOPORTE, 
+    solicitudes: {
+        cat: '1419780373558333551',
+        log: process.env.LOG_SOLICITUDES,
         roles: [process.env.ROL_SOPORTE, process.env.ROL_ADMIN],
-        color: '#57F287', // Verde
-        title: 'Soporte General'
+        color: '#5865F2',
+        title: 'Solicitudes y Consultas'
     },
-    bugs: { 
-        cat: process.env.CAT_BUGS,    
-        log: process.env.LOG_BUGS,    
-        roles: [process.env.ROL_DEV, process.env.ROL_ADMIN],
-        color: '#ED4245', // Rojo
-        title: 'Reporte de Bugs'
-    },
-    cuenta: { 
-        cat: process.env.CAT_CUENTA,  
-        log: process.env.LOG_CUENTA,  
+
+    eventteam: {
+        cat: '1445879642442563627',
+        log: process.env.LOG_EVENTTEAM,
         roles: [process.env.ROL_SOPORTE, process.env.ROL_ADMIN],
-        color: '#5865F2', // Azul Discord
-        title: 'Problemas con mi cuenta'
+        color: '#FEE75C',
+        title: 'Event Team'
     },
-    premium: { 
-        cat: process.env.CAT_PREMIUM, 
-        log: process.env.LOG_PREMIUM, 
-        roles: [process.env.ROL_ADMIN],
-        color: '#FEE75C', // Amarillo
-        title: 'Soporte Premium // Donaciones'
+
+    mappingteam: {
+        cat: '1455559363711205459',
+        log: process.env.LOG_MAPPING,
+        roles: [process.env.ROL_SOPORTE, process.env.ROL_ADMIN],
+        color: '#57F287',
+        title: 'Mapping Team'
     }
 };
 
 const COUNTER_FILE = path.join(__dirname, 'data', 'ticket-counter.json');
 
 // Estado del sistema
-let systemConfig = { soporte: true, bugs: true, cuenta: true, premium: true };
+let systemConfig = {
+    solicitudes: true,
+    eventteam: true,
+    mappingteam: true
+};
 let activePanel = { channelId: null, messageId: null };
 
 // --- FUNCIONES DE UTILIDAD ---
@@ -105,17 +104,43 @@ function sanitizeUsername(name) {
 
 function generarMenuRow() {
     const opcionesMenu = [];
-    // Emojis descriptivos y texto en Castellano
-    if (systemConfig.soporte) opcionesMenu.push(new StringSelectMenuOptionBuilder().setLabel('Soporte General').setDescription('Dudas y asistencia técnica').setEmoji('🛠️').setValue('soporte'));
-    if (systemConfig.bugs)    opcionesMenu.push(new StringSelectMenuOptionBuilder().setLabel('Reporte de Bugs').setDescription('Informar errores o fallos').setEmoji('🐛').setValue('bugs'));
-    if (systemConfig.cuenta)  opcionesMenu.push(new StringSelectMenuOptionBuilder().setLabel('Problemas con mi cuenta').setDescription('Acceso, email y seguridad').setEmoji('🔐').setValue('cuenta'));
-    if (systemConfig.premium) opcionesMenu.push(new StringSelectMenuOptionBuilder().setLabel('Soporte Donaciones').setDescription('Pagos y beneficios VIP').setEmoji('💎').setValue('premium'));
+
+    if (systemConfig.solicitudes) {
+        opcionesMenu.push(
+            new StringSelectMenuOptionBuilder()
+                .setLabel('Solicitudes y Consultas')
+                .setDescription('Consultas generales, soporte técnico, dudas sobre PM')
+                .setEmoji('📩')
+                .setValue('solicitudes')
+        );
+    }
+
+    if (systemConfig.eventteam) {
+        opcionesMenu.push(
+            new StringSelectMenuOptionBuilder()
+                .setLabel('Tickets Event Team')
+                .setDescription('Soporte para eventos, coordinación y dudas relacionadas')
+                .setEmoji('🎉')
+                .setValue('eventteam')
+        );
+    }
+
+    if (systemConfig.mappingteam) {
+        opcionesMenu.push(
+            new StringSelectMenuOptionBuilder()
+                .setLabel('Tickets Mapping Team')
+                .setDescription('Solicitudes relacionadas a mapping')
+                .setEmoji('🗺️')
+                .setValue('mappingteam')
+        );
+    }
 
     if (opcionesMenu.length === 0) return null;
+
     return new ActionRowBuilder().addComponents(
         new StringSelectMenuBuilder()
             .setCustomId('menu_main')
-            .setPlaceholder('Selecciona el departamento de ayuda...')
+            .setPlaceholder('Selecciona una categoría...')
             .addOptions(opcionesMenu)
     );
 }
@@ -123,34 +148,34 @@ function generarMenuRow() {
 // --- FUNCIÓN PRINCIPAL: GENERAR Y ENVIAR PANEL ---
 async function enviarPanel(channel) {
     // Diseño clásico limpio con Embed Oscuro, Logo a la derecha y Footer
-    const embed = new EmbedBuilder()
-        .setColor('#2b2d31') 
-        .setTitle('CENTRO DE AYUDA - GTA:W VOICE ES')
-        .setDescription('Bienvenido al sistema de soporte oficial.\nSelecciona la categoría que mejor se adapte a tu problema en el menú de abajo.')
-        .setThumbnail(client.user.displayAvatarURL()) 
-        .addFields(
-            { 
-                name: '🛠️ Soporte general del servidor', 
-                value: 'Recibe soporte ante cualquier inquietud técnica o duda sobre el servidor.', 
-                inline: false 
-            },
-            { 
-                name: '🐛 Soporte de bugs', 
-                value: 'Reporta un error o bug encontrado para que podamos repararlo.', 
-                inline: false 
-            },
-            { 
-                name: '🔐 Problemas con mi cuenta', 
-                value: 'Problemas de acceso, correos, recuperación de cuenta o bloqueos.', 
-                inline: false 
-            },
-            { 
-                name: '💎 Soporte Premium // Donaciones', 
-                value: 'Recibe ayuda en tus consultas sobre el VIP, GTA World Points o tu donación.', 
-                inline: false 
-            }
-        )
-        .setFooter({ text: 'GTA:W Voice ES ― Sistema de Tickets', iconURL: client.user.displayAvatarURL() });
+const embed = new EmbedBuilder()
+    .setColor('#2b2d31')
+    .setTitle('CENTRO DE SOPORTE')
+    .setDescription(
+        'Bienvenido al sistema de tickets.\n\n' +
+        'Selecciona la categoría correspondiente en el menú inferior.'
+    )
+    .addFields(
+        {
+            name: '📩 Solicitudes y Consultas',
+            value: 'Consultas generales, dudas o solicitudes.',
+            inline: false
+        },
+        {
+            name: '🎉 Tickets Event Team',
+            value: 'Soporte y consultas para el equipo de eventos.',
+            inline: false
+        },
+        {
+            name: '🗺️ Tickets Mapping Team',
+            value: 'Solicitudes y soporte relacionado con mapping.',
+            inline: false
+        }
+    )
+    .setFooter({
+        text: 'Sistema de Tickets',
+        iconURL: client.user.displayAvatarURL()
+    });
 
     const row = generarMenuRow();
     const components = row ? [row] : [];
@@ -163,7 +188,9 @@ const commands = [
     new SlashCommandBuilder().setName('setup').setDescription('Genera el Panel de Soporte').setDefaultMemberPermissions(PermissionsBitField.Flags.Administrator),
     
     new SlashCommandBuilder().setName('sistema').setDescription('Gestión de categorías').addStringOption(o => o.setName('categoria').setDescription('Elige').setRequired(true).addChoices(
-        {name:'Soporte',value:'soporte'}, {name:'Bugs',value:'bugs'}, {name:'Cuenta',value:'cuenta'}, {name:'Premium',value:'premium'}
+    { name: 'Solicitudes y Consultas', value: 'solicitudes' },
+    { name: 'Event Team', value: 'eventteam' },
+    { name: 'Mapping Team', value: 'mappingteam' }
     )).addBooleanOption(o => o.setName('estado').setDescription('On/Off').setRequired(true)),
     
     new SlashCommandBuilder().setName('add').setDescription('Añadir usuario al ticket').addUserOption(o => o.setName('usuario').setRequired(true).setDescription('Usuario')),
@@ -273,22 +300,71 @@ client.on(Events.InteractionCreate, async (interaction) => {
         ));
 
         // --- CAMPOS ESPECÍFICOS ---
-        if (val === 'soporte') {
-            rows.push(new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId('s_asunto').setLabel('Asunto').setStyle(TextInputStyle.Short).setRequired(true)));
-            rows.push(new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId('s_desc').setLabel('Descripción del problema').setStyle(TextInputStyle.Paragraph).setRequired(true)));
-        } 
-        else if (val === 'bugs') {
-            rows.push(new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId('b_sistema').setLabel('Sistema afectado').setStyle(TextInputStyle.Short).setRequired(true)));
-            rows.push(new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId('b_pasos').setLabel('Pasos para reproducir y Pruebas').setStyle(TextInputStyle.Paragraph).setRequired(true)));
-        } 
-        else if (val === 'cuenta') {
-            rows.push(new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId('c_email').setLabel('Email asociado (si aplica)').setStyle(TextInputStyle.Short).setRequired(false)));
-            rows.push(new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId('c_detalle').setLabel('Detalle del problema').setStyle(TextInputStyle.Paragraph).setRequired(true)));
-        } 
-        else if (val === 'premium') {
-            rows.push(new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId('p_pago').setLabel('Correo de pago / Comprobante').setStyle(TextInputStyle.Short).setPlaceholder('email@ejemplo.com o ID Transacción').setRequired(true)));
-            rows.push(new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId('p_duda').setLabel('Consulta o Problema').setStyle(TextInputStyle.Paragraph).setRequired(true)));
-        }
+if (val === 'solicitudes') {
+    rows.push(
+        new ActionRowBuilder().addComponents(
+            new TextInputBuilder()
+                .setCustomId('s_asunto')
+                .setLabel('Asunto')
+                .setStyle(TextInputStyle.Short)
+                .setRequired(true)
+        )
+    );
+
+    rows.push(
+        new ActionRowBuilder().addComponents(
+            new TextInputBuilder()
+                .setCustomId('s_desc')
+                .setLabel('Describe tu consulta')
+                .setStyle(TextInputStyle.Paragraph)
+                .setRequired(true)
+        )
+    );
+}
+
+else if (val === 'eventteam') {
+    rows.push(
+        new ActionRowBuilder().addComponents(
+            new TextInputBuilder()
+                .setCustomId('e_evento')
+                .setLabel('Nombre del evento')
+                .setStyle(TextInputStyle.Short)
+                .setRequired(true)
+        )
+    );
+
+    rows.push(
+        new ActionRowBuilder().addComponents(
+            new TextInputBuilder()
+                .setCustomId('e_desc')
+                .setLabel('Detalles del ticket')
+                .setStyle(TextInputStyle.Paragraph)
+                .setRequired(true)
+        )
+    );
+}
+
+else if (val === 'mappingteam') {
+    rows.push(
+        new ActionRowBuilder().addComponents(
+            new TextInputBuilder()
+                .setCustomId('m_tipo')
+                .setLabel('Tipo de mapping')
+                .setStyle(TextInputStyle.Short)
+                .setRequired(true)
+        )
+    );
+
+    rows.push(
+        new ActionRowBuilder().addComponents(
+            new TextInputBuilder()
+                .setCustomId('m_desc')
+                .setLabel('Explica la solicitud')
+                .setStyle(TextInputStyle.Paragraph)
+                .setRequired(true)
+        )
+    );
+}
         
         modal.addComponents(rows);
         await interaction.showModal(modal);
@@ -409,23 +485,32 @@ async function createTicket(interaction, tipo, fields, targetUser = null, manual
         camposEmbed.push({ name: '🔗 Perfil PCU', value: pcuLink, inline: true });
 
         // Campos Específicos
-        if (tipo === 'soporte') { 
-            description = `**Asunto:** ${fields.getTextInputValue('s_asunto')}`; 
-            camposEmbed.push({ name: 'Descripción', value: fields.getTextInputValue('s_desc') }); 
-        }
-        else if (tipo === 'bugs') { 
-            description = `**Sistema:** ${fields.getTextInputValue('b_sistema')}`; 
-            camposEmbed.push({ name: 'Pasos y Pruebas', value: fields.getTextInputValue('b_pasos') }); 
-        }
-        else if (tipo === 'cuenta') { 
-            const mail = fields.getTextInputValue('c_email');
-            if(mail) camposEmbed.push({ name: 'Email', value: mail }); 
-            camposEmbed.push({ name: 'Problema', value: fields.getTextInputValue('c_detalle') }); 
-        }
-        else if (tipo === 'premium') { 
-            camposEmbed.push({ name: '💳 Comprobante / Pago', value: fields.getTextInputValue('p_pago') }); 
-            camposEmbed.push({ name: 'Consulta', value: fields.getTextInputValue('p_duda') }); 
-        }
+if (tipo === 'solicitudes') {
+    description = `**Asunto:** ${fields.getTextInputValue('s_asunto')}`;
+
+    camposEmbed.push({
+        name: 'Consulta',
+        value: fields.getTextInputValue('s_desc')
+    });
+}
+
+else if (tipo === 'eventteam') {
+    description = `**Evento:** ${fields.getTextInputValue('e_evento')}`;
+
+    camposEmbed.push({
+        name: 'Detalles',
+        value: fields.getTextInputValue('e_desc')
+    });
+}
+
+else if (tipo === 'mappingteam') {
+    description = `**Tipo:** ${fields.getTextInputValue('m_tipo')}`;
+
+    camposEmbed.push({
+        name: 'Solicitud',
+        value: fields.getTextInputValue('m_desc')
+    });
+}
     } else {
         description = manualReason || "Ticket manual.";
     }
